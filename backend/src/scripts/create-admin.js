@@ -1,0 +1,4 @@
+import "dotenv/config";
+import mysql from "mysql2/promise";
+import bcrypt from "bcryptjs";
+import { createInterface } from "node:readline/promises";(async()=>{const rl=createInterface({input:process.stdin,output:process.stdout});const name=await rl.question("Admin name: "),email=(await rl.question("Admin email: ")).trim().toLowerCase(),password=await rl.question("Admin password (minimum 10 characters): ");rl.close();if(!name.trim()||!email.includes("@")||password.length<10)throw Error("Invalid details or password too short");const c=await mysql.createConnection({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:process.env.DB_NAME});const hash=await bcrypt.hash(password,12);await c.execute("INSERT INTO admins(name,email,password_hash) VALUES(?,?,?)",[name.trim(),email,hash]);console.log("Admin created");await c.end();})().catch(e=>{console.error(e.message);process.exit(1);});

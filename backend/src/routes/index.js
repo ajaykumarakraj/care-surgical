@@ -1,0 +1,17 @@
+import { Router } from "express";
+import asyncHandler from "../middleware/asyncHandler.js";
+import { requireAdmin } from "../middleware/auth.js";
+import db from "../config/db.js";
+import * as auth from "../controllers/auth.js";
+import * as catalog from "../controllers/catalog.js";
+import * as enquiries from "../controllers/enquiries.js";
+import * as dashboard from "../controllers/dashboard.js";
+import * as uploads from "../controllers/uploads.js";
+const router = Router();
+router.get("/health", asyncHandler(async (req, res) => { await db.query("SELECT 1"); res.json({ success: true, message: "CareSurgical API running", database: "connected" }); }));
+router.post("/auth/login", asyncHandler(auth.login)); router.get("/auth/me", requireAdmin, asyncHandler(auth.me)); router.post("/auth/logout", requireAdmin, asyncHandler(auth.logout));
+router.get("/products", asyncHandler(catalog.products)); router.post("/products", requireAdmin, asyncHandler(catalog.createProduct)); router.post("/products/:id/image", requireAdmin, asyncHandler(uploads.productImage)); router.put("/products/:id", requireAdmin, asyncHandler(catalog.updateProduct)); router.delete("/products/:id", requireAdmin, asyncHandler(catalog.deleteProduct));
+router.get("/categories", asyncHandler(catalog.categories)); router.post("/categories", requireAdmin, asyncHandler(catalog.createCategory));
+router.post("/enquiries", asyncHandler(enquiries.create)); router.get("/enquiries", requireAdmin, asyncHandler(enquiries.list)); router.patch("/enquiries/:id/status", requireAdmin, asyncHandler(enquiries.status));
+router.get("/admin/dashboard/summary", requireAdmin, asyncHandler(dashboard.summary));
+export default router;

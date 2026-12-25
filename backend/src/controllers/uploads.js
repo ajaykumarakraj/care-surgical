@@ -1,0 +1,10 @@
+import db from "../config/db.js";
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const uploadDir = path.join(__dirname, "../../uploads");
+const mimeExtensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+export const productImage = async (req, res) => { const dataUrl = req.body && req.body.image; const match = typeof dataUrl === "string" && dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/); if (!match) return res.status(400).json({ success: false, message: "Choose a valid JPG, PNG, WEBP or GIF image" }); const mime = match[1]; const buffer = Buffer.from(match[2], "base64"); if (!buffer.length || buffer.length > 5 * 1024 * 1024) return res.status(400).json({ success: false, message: "Image must be smaller than 5 MB" }); fs.mkdirSync(uploadDir, { recursive: true }); const filename = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${mimeExtensions[mime]}`; fs.writeFileSync(path.join(uploadDir, filename), buffer); const imageUrl = `/uploads/${filename}`; const [result] = await db.execute("UPDATE products SET image_url=? WHERE id=?", [imageUrl, req.params.id]); if (!result.affectedRows) { fs.unlinkSync(path.join(uploadDir, filename)); return res.status(404).json({ success: false, message: "Product not found" }); } res.json({ success: true, message: "Product image uploaded", data: { image_url: imageUrl } }); };
